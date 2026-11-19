@@ -8,7 +8,20 @@
 * Replace dark "Notes" emoji in Weblinks label, not enough contrast
 * Coordinator: Where is the elevation for weather?
 
-## Next Todo: 99
+## Next Todo: 100
+
+## 99 New Trip: skeleton entries from a stay-sheet CSV
+
+Import the "StaySheet" CSV exports of the old planning sheets in New Trip and create one skeleton entry per stay (title, date, start/stop place, a private note with the sheet row, a one-line public note). Mutually exclusive with the GPX import. A read-only preview dialog shows what would be created; to change anything, cancel, fix the sheet and import again.
+
+Decisions (grilled, see doc):
+- Parse by column position (A Day, B Region, C Where, D Nights, E N-Town, G Checkin, H Checkout), not by header (headers differ per sheet). Skip rows with an empty E, and rows with 0 nights; stop at the first row without a parseable check-in.
+- Year = year of a start date the user is always prompted for when importing (the filename year is unreliable, Marokko2018 is really 2025). Verify every check-in weekday and the check-in + nights = checkout rule, refuse to import with a message listing the mismatch and the years that would fit.
+- Entry: date = check-in, title = column C verbatim, `stop_place` = column E verbatim, `start_place` = previous row's E verbatim, first row = mandatory home place (new setting `defaultStartPlace`, field in the dialog prefilled from it). No coordinates, no geocoding, no transit detection.
+- Body: a public line ("3 nights in Salerno", trip language) plus `## Private Notes from CSV Import` (hidden in exports, todo 48) with the filename and a `header: value` list of the non-empty columns of the row.
+- Trip: name prefilled from the file name, start date = first check-in; end date stays unset. Entries get no activity.
+
+[Details](docs/99_csv_stay_sheet_import.md)
 
 ## 97 GPX map: route points from sidecar photos, Nth-point fallback
 
