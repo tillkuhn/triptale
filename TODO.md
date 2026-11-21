@@ -8,7 +8,15 @@
 * Replace dark "Notes" emoji in Weblinks label, not enough contrast
 * Coordinator: Where is the elevation for weather?
 
-## Next Todo: 95
+## Next Todo: 96
+
+## 95 Facebook posts import: map exported posts onto trips by date (L)
+
+Many past trips have Facebook posts. Import them from Facebook's "Download your information" export (JSON), map each post to a trip and a day by its timestamp, and offer the text in an import dialog, analogous to GPX Gecko and the photo mapping. Waiting for the export to arrive; the real JSON format has to be checked before any parser is written.
+
+Open points: preview dialog (post → trip/day, tick to import), where the text lands (own `## Facebook` section vs. quote with timestamp), duplicate protection on re-import (key: timestamp or post id), whether photos from posts are imported too, timezone handling, mojibake fix (Latin-1 → UTF-8).
+
+[Background](docs/95_facebook_import.md)
 
 ## 94 GPX Gecko: handle sidecar files next to the GPX exports
 
