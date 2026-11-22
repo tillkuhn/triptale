@@ -8,7 +8,22 @@
 * Replace dark "Notes" emoji in Weblinks label, not enough contrast
 * Coordinator: Where is the elevation for weather?
 
-## Next Todo: 96
+## Next Todo: 99
+
+## 97 GPX map: route points from sidecar photos, Nth-point fallback
+
+A GPX track is just `trkpt`s (lat/lon/ele/time), no waypoints or POIs. To derive a reasonable map/route line without drawing a straight start-to-end line or rendering every point, use a few well-chosen points.
+
+- Preferred: photo locations from the sidecar JSON (`cover_images[].location.lat/lng`). Photos mark interesting spots and a tour rarely has more than ~20. All 7840 photos in the exports have a location (checked), `alt` is always 0.
+- Order by `cover_images[].index` (position along the route), not `created_at` (upload time, identical for all photos of a tour).
+- Dedupe: the cover photo is listed twice (same `id`/coordinates).
+- Bracket with the first and last GPX point as start and end.
+- Cap: photo counts vary a lot (checked on 588 sidecars: 76 tours with none, median 12, 139 with more than 20, max 50). If more than ~20, thin to ~20 by even spread along `index` and/or dropping points very close to a neighbour (e.g. 2359/2360, 3653/3656 in the 2020-09-20 zorro tour, probably a later bulk upload next to the original photo).
+- `index` matches the trackpoint position (max 5655 of 6781 points in that tour), so photos can be snapped to the GPX. Real `alt` and `created_at` only on some photos, 0 / upload time on others.
+- Fallback (no sidecar or no photos): sample every Nth GPX point, with N chosen so the result is a reasonable count (e.g. ~20), always keeping first and last.
+- Open: use the points only as markers on the full track line, or as the simplified line itself? Photo coordinates probably sit on/near the track (unverified).
+
+[Details](docs/97_gpx_map_points.md)
 
 ## 95 Facebook posts import: map exported posts onto trips by date (L)
 
@@ -21,6 +36,8 @@ Open points: preview dialog (post → trip/day, tick to import), where the text 
 ## 94 GPX Gecko: handle sidecar files next to the GPX exports
 
 The GPX exports in the folder matched by `gpxFilePattern` now come with a JSON sidecar next to each `.gpx`. GPX Gecko must cope with it: candidate matching (`impressions.GpxCandidates`) must not list or trip over the sidecar, and the tour's text should be offered on import (e.g. to prefill the day's body). Decide whether the sidecar also travels with the GPX into the day's attachments.
+
+Follow-ups: the sidecar's top-level `web_url` becomes `url_track` on import (named from the URL, e.g. `[Komoot Tour 3016247348](https://www.komoot.com/tour/3016247348)`; a row in the import dialog, ticked by default only when the day has no `url_track`, otherwise unticked but overwritable). The candidate list marks each tour 🎒 (a file with the same `.gpx` name is already in the day's backpack) or ⬜ (not yet); the `.json` is not checked, it travels with the GPX.
 
 Sidecar facts (checked against all 588 sidecars):
 - Location: `<export>/tour_recorded|tour_planned/<date>_<id>_<slug>_<changed>.json`, same basename as the GPX. UTF-8 JSON. Top-level keys: `version`, `tour`, `rating`, `cover_images`, `timeline`, `participants`, `comments`, `likes`.
@@ -131,6 +148,35 @@ we already have delete tale, but should be also possible to delete entire trip, 
 add a button to the edit trip dialogue, and let the user confirm before performing the action, preferably with some stats like "You are about to delete one trip with X entries, are you sure?"
 
 ---
+
+## DONE 98 Tailwind FM: radio_normalize.py script renames radio/ tracks to 'Title - Artist' (S)
+
+Standalone script scripts/radio_normalize.py (not part of the app): rename tracks in radio/ to the 'Title - Artist.ext' pattern of toolbox/91radio/main.go. Dry-run by default, -a/--apply renames. Details in the doc.
+
+[Details](docs/98_tailwind_fm_radio_normalize_py_script_renames_radio_tracks_t.md)
+
+## DONE 96 Trip Totals: Track totals per default activity (L)
+
+Trip gets a 'Track Totals' checkbox next to Default activity (frontmatter track_totals: true, only effective with an activity set). When on, totals count only days with the default activity: export stats line, Tales label running total in the editor, one merged line in Trip Details.
+Decisions in the details doc.
+
+[Details](docs/96_trip_totals_track_totals_per_default_activity.md)
+
+## DONE 95 Map Assistant: "Show Route" button with a copy-and-paste place list
+
+In `ui/dialog/MapAssistantDialog`, add an action button "🧭 Show Route" between "Save as…" and "Close". It opens a small dialog showing the trip's route as one line of text, for copy and paste only (fine-tuning options may follow later).
+
+Rules:
+- Take the `start_place` of every day in the selected From/To range (the same range as the map).
+- Collapse consecutive duplicates, so non-transfer days (same start place as the day before) show once.
+- On the last day of the range also append its `stop_place`, so the route covers the full trip (again without a duplicate if it equals the previous place).
+- Strip a trailing country code: a place ending in `, <ISO code>` (`"Soest, DE"` becomes `"Soest"`).
+- Join places with a right arrow (` → `).
+- Days without a `start_place` are skipped.
+
+Dialog: read-only selectable text area with the line, a "Copy" button (`Clipboards.putString`), Close. Style it via `Dialogs.applyStylesheet`. Keep the route-building logic in a JavaFX-free class (e.g. `map.RouteText`) with unit tests (dedupe, last-day stop, country stripping, missing places).
+
+Decisions: only consecutive duplicates collapse (round trips keep repeats); days without `start_place` text are skipped (coordinates are not used); missing or duplicate last-day stop is omitted; country strip is `,\s*[A-Z]{2}$`; uses the current From/To selection, no render needed; Copy keeps the dialog open. Implemented as `map.RouteText` + `MapAssistantDialog.showRoute()`. Designed for reuse: `RouteText.places(entries)` returns the plain place list, so an exporter (e.g. an intro section, separate todo) can format it itself.
 
 ## NOPE 49 Bulk import a whole trip's photo-lib impressions as attachments
 
@@ -902,3 +948,15 @@ otherwise changes will be lost
 ## DONE 03 show current memory consumption in about -> info
 
 use whatever runtime memory feedback is appropriate for current usage, but I want only a single figure
+
+
+## DONE 00 Idea (the original PoC brief)
+
+* Create an App that helps me store my notes, kilometer and other things on longer cycling and hiking trips
+* it should work without internet but support syncing. i thought to use git as local storage, and add support to sync with remote (push / pull) into the app.
+*it should run on macos, linux and java so i was thinking of simple java spring boot app with a gui, since the jvm can run anyhwere. not sure what guis are en vogue theses days, i have java 25 everyhwere, and maven should be used as build system. init as git repo.
+* data model is: 1 trip, one diary entry per day  identified by year/month/date, and you can scroll through the days.
+* the trip should be a slug without blanks, special chars etc also used in the storage as top identifier for the trip, currently immutable. 
+* the diary entries should hold notes for text, km and atitude per day (maybe more in future). the internal format on the filesystem is up to you, but it should be human readable, so I suggest simple markdown and some structure for the fields
+That's all for the PoC, ask me if anything is unclear
+
