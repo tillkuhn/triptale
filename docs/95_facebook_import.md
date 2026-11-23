@@ -66,20 +66,21 @@ Per post: `timestamp` (Unix seconds UTC), `title`, `data[]`, `attachments[]`, op
 
 ## Image quality
 
-The first export is low resolution: nearly all images are 552 px on the long edge (some 480, a few
-640/720), 20 to 50 KB each. Most are present twice (JPG and AVIF; use only the JPG). Each media
+First export (low quality): nearly all images 552 px on the long edge, 20 to 50 KB each.
+Re-export with **Media quality: High** (DE: **Medienqualität: Hoch**), 2026-11-22: 1200 px for
+about 75 % of the images, otherwise 1280 to 1800 px, median about 200 KB (688 MB of media). That
+is the ceiling: the user most likely uploaded downscaled images to Facebook in the first place,
+so a further export wouldn't help. The old low-quality export was deleted; the high-res one
+replaced it in `.triptale/tmp/`.
+
+Most images are present twice (JPG and AVIF; use only the JPG, JavaFX can't read AVIF). Each media
 item carries `creation_timestamp` and, where available, `taken_timestamp`, GPS and camera model in
 `media_metadata.photo_metadata.exif_data[]`, plus a `description`.
 
-Decision: re-export with **high media quality** (Facebook still caps this, probably around 2048 px,
-so it's a better placeholder, not an original). The user has the originals, but matching them to
-posts will be hard; the facebook images stay as the fallback until then. Idea for the matching:
-`taken_timestamp` and GPS from the export against EXIF of the originals (`storage.ExifReader`,
-`map.PhotoLocations`).
-
-For the re-export, in step 5 of "How to request the export" set:
-- EN: **Media quality: High**
-- DE: **Medienqualität: Hoch**
+1200 px is fine for display in a tale and in exports, too small for print. The user has the
+originals but matching them to posts will be hard; the Facebook images are the working copy until
+then. Idea for the matching: `taken_timestamp` and GPS from the export against EXIF of the
+originals (`storage.ExifReader`, `map.PhotoLocations`).
 
 ## Trial mapping (by date, Europe/Berlin)
 
