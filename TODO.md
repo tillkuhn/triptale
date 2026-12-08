@@ -10,12 +10,6 @@
 
 ## Next Todo: 102
 
-## 100 Map Assistant: Optional place name labels on day pins (M)
-
-Opt-in checkbox (like Route Line) that writes each day pin's start_place/stop_place (country code stripped) next to it. Labels avoid each other and the pins, skipped when no room; remembered in MapOptions and the PNG settings.
-
-[Details](docs/54_map_assistant.md)
-
 ## 99 New Trip: skeleton entries from a stay-sheet CSV
 
 Import the "StaySheet" CSV exports of the old planning sheets in New Trip and create one skeleton entry per stay (title, date, start/stop place, a private note with the sheet row, a one-line public note). Mutually exclusive with the GPX import. A read-only preview dialog shows what would be created; to change anything, cancel, fix the sheet and import again.
@@ -159,6 +153,12 @@ we already have delete tale, but should be also possible to delete entire trip, 
 add a button to the edit trip dialogue, and let the user confirm before performing the action, preferably with some stats like "You are about to delete one trip with X entries, are you sure?"
 
 ---
+
+## DONE 100 Map Assistant: Optional place name labels on day pins (M)
+
+Opt-in checkbox (like Route Line) that writes each day pin's start_place/stop_place (country code stripped) next to it. Labels avoid each other and the pins, skipped when no room; remembered in MapOptions and the PNG settings.
+
+[Details](docs/54_map_assistant.md)
 
 ## NOPE 101 Map Assistant: Finer zoom steps (half levels) (M)
 
