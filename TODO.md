@@ -8,7 +8,13 @@
 * Replace dark "Notes" emoji in Weblinks label, not enough contrast
 * Coordinator: Where is the elevation for weather?
 
-## Next Todo: 100
+## Next Todo: 102
+
+## 100 Map Assistant: Optional place name labels on day pins (M)
+
+Opt-in checkbox (like Route Line) that writes each day pin's start_place/stop_place (country code stripped) next to it. Labels avoid each other and the pins, skipped when no room; remembered in MapOptions and the PNG settings.
+
+[Details](docs/54_map_assistant.md)
 
 ## 99 New Trip: skeleton entries from a stay-sheet CSV
 
@@ -153,6 +159,12 @@ we already have delete tale, but should be also possible to delete entire trip, 
 add a button to the edit trip dialogue, and let the user confirm before performing the action, preferably with some stats like "You are about to delete one trip with X entries, are you sure?"
 
 ---
+
+## NOPE 101 Map Assistant: Finer zoom steps (half levels) (M)
+
+Wanted a level between Normal and Snug. Not possible without scaling tiles: tiles only exist at integer zooms, each step doubles the scale, and the named levels already cover every integer step around the fit. Postponed, not worth the trouble for now.
+
+[Details](docs/101_map_assistant_finer_zoom_steps_half_levels.md)
 
 ## DONE 98 Tailwind FM: radio_normalize.py script renames radio/ tracks to 'Title - Artist' (S)
 
@@ -964,4 +976,3 @@ use whatever runtime memory feedback is appropriate for current usage, but I wan
 * the trip should be a slug without blanks, special chars etc also used in the storage as top identifier for the trip, currently immutable. 
 * the diary entries should hold notes for text, km and atitude per day (maybe more in future). the internal format on the filesystem is up to you, but it should be human readable, so I suggest simple markdown and some structure for the fields
 That's all for the PoC, ask me if anything is unclear
-

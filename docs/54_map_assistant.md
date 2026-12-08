@@ -87,6 +87,12 @@ has nothing to put on screen.
   start. With a single-day range this gives exactly start → stop for that day.
 - **Route line** (todo 78): optional dashed grey line through the pins in time order, see
   `docs/78_route_line_map_assistant.md`. Pin colours were also reworked there.
+- **Place names** (todo 100): optional `🏷 Labels` checkbox, off by default, remembered
+  like the route line (`labels` in `lastMapOptions` and the PNG settings). Each day pin with a
+  `start_place`/`stop_place` gets its name, country code stripped and each place only once, in
+  dark bold text on a white halo. A label goes right of its pin, else left, above or below,
+  whichever is free of other labels, day pins and the attribution; with no free spot it's left
+  out. Labels don't affect the framing. Pins without a place stay unnamed (no lookup).
 - **Photos:** off by default (`📷 Photo Locations from Backpack` checkbox, not remembered). All
   backpack images (`attachments/<year>/<slug>/<date>/`) that pass the base filter and carry
   EXIF GPS. No photo-library scan. The fave filter does **not** apply: the backpack is already

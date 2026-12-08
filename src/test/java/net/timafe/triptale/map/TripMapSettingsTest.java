@@ -17,7 +17,7 @@ class TripMapSettingsTest {
 
     private static final TripMapSettings SETTINGS = new TripMapSettings(LocalDate.of(2026, 9, 20),
             LocalDate.of(2026, 9, 23), TileSource.CYCLOSM, OsmMapRenderer.ZoomLevel.WIDE, MapFormat.PORTRAIT,
-            true, true, 4, true, 60, 212);
+            true, true, true, 4, true, 60, 212);
 
     @Test
     void roundTripsThroughText() {
@@ -64,5 +64,12 @@ class TripMapSettingsTest {
         Map<String, String> text = new HashMap<>(SETTINGS.toText());
         text.remove("triptale:route");
         assertFalse(TripMapSettings.fromText(text).orElseThrow().route());
+    }
+
+    @Test
+    void mapsFromBeforePlaceLabels_haveNone() {
+        Map<String, String> text = new HashMap<>(SETTINGS.toText());
+        text.remove("triptale:labels");
+        assertFalse(TripMapSettings.fromText(text).orElseThrow().labels());
     }
 }

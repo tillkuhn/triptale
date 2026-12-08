@@ -23,14 +23,28 @@ import java.util.stream.Stream;
  * with a capture time (in capture order), its stop, then the next day. Empty when no line is
  * wanted. Unlike the pins it includes every day's stop, not just the last one.
  *
+ * <p>{@code labels} (todo 100) name the day pins: each start's {@code start_place}, the last
+ * day's {@code stop_place}, country code stripped ({@link RouteText#stripCountry}). A place
+ * already labelled is not labelled again (several nights in one town, a round trip's return).
+ * Empty when no labels are wanted.
+ *
  * <p>No JavaFX imports (package boundary rule).
  */
-public record MapPoints(List<LatLon> starts, LatLon stop, List<LatLon> photos, int photosFound, List<LatLon> route) {
+public record MapPoints(List<LatLon> starts, LatLon stop, List<LatLon> photos, int photosFound, List<LatLon> route,
+                        List<PlaceLabel> labels) {
+
+    /** A place name to write next to the pin at {@code at}. */
+    public record PlaceLabel(LatLon at, String text) {}
 
     public MapPoints {
         starts = List.copyOf(starts);
         photos = List.copyOf(photos);
         route = List.copyOf(route);
+        labels = List.copyOf(labels);
+    }
+
+    public MapPoints(List<LatLon> starts, LatLon stop, List<LatLon> photos, int photosFound, List<LatLon> route) {
+        this(starts, stop, photos, photosFound, route, List.of());
     }
 
     /**
@@ -47,6 +61,12 @@ public record MapPoints(List<LatLon> starts, LatLon stop, List<LatLon> photos, i
      * the route line through all of them.
      */
     public static MapPoints of(List<DiaryEntry> entries, Map<LocalDate, List<Photo>> photosByDay, boolean withRoute) {
+        return of(entries, photosByDay, withRoute, false);
+    }
+
+    /** Same as {@link #of(List, Map, boolean)}, plus the day pins' place names if {@code withLabels}. */
+    public static MapPoints of(List<DiaryEntry> entries, Map<LocalDate, List<Photo>> photosByDay, boolean withRoute,
+                               boolean withLabels) {
         List<LatLon> starts = new ArrayList<>();
         Map<LocalDate, DiaryEntry> byDate = new TreeMap<>();
         for (DiaryEntry e : entries) {
@@ -72,7 +92,19 @@ public record MapPoints(List<LatLon> starts, LatLon stop, List<LatLon> photos, i
                 if (e != null && stop(e) != null) route.add(stop(e));
             }
         }
-        return new MapPoints(starts, stop, photos, photos.size(), route);
+        List<PlaceLabel> labels = new ArrayList<>();
+        if (withLabels) {
+            for (DiaryEntry e : entries) addLabel(labels, start(e), e.startPlace());
+            if (!entries.isEmpty()) addLabel(labels, stop, entries.getLast().stopPlace());
+        }
+        return new MapPoints(starts, stop, photos, photos.size(), route, labels);
+    }
+
+    private static void addLabel(List<PlaceLabel> labels, LatLon at, String place) {
+        if (at == null || place == null || place.isBlank()) return;
+        String text = RouteText.stripCountry(place);
+        if (text.isEmpty() || labels.stream().anyMatch(l -> l.text().equals(text))) return;
+        labels.add(new PlaceLabel(at, text));
     }
 
     private static LatLon start(DiaryEntry e) {
@@ -85,7 +117,7 @@ public record MapPoints(List<LatLon> starts, LatLon stop, List<LatLon> photos, i
 
     /** The same points with only {@code shown} of the photos left, as the renderer plotted them. */
     public MapPoints withPhotosShown(List<LatLon> shown) {
-        return new MapPoints(starts, stop, shown, photosFound, route);
+        return new MapPoints(starts, stop, shown, photosFound, route, labels);
     }
 
     /** Start pins plus the stop pin; these are always plotted, photos only fill what's left. */

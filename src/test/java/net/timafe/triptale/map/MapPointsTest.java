@@ -115,6 +115,35 @@ class MapPointsTest {
                 .all().contains(new LatLon(9, 9)));
     }
 
+    private static DiaryEntry placed(int day, double start, String startPlace, Double stop, String stopPlace) {
+        return DiaryEntry.builder(DAY.plusDays(day))
+                .startLat(start).startLon(start).startPlace(startPlace)
+                .stopLat(stop).stopLon(stop).stopPlace(stopPlace)
+                .build();
+    }
+
+    @Test
+    void labelsNameStartsAndTheLastStop_withoutCountryAndRepeats() {
+        MapPoints points = MapPoints.of(List.of(
+                placed(0, 1.0, "Bangkok, TH", 2.0, "Hua Hin, TH"),
+                placed(1, 2.0, "Hua Hin, TH", null, null),
+                placed(2, 3.0, null, 4.0, "Bangkok, TH"),
+                placed(3, 5.0, "Penang, MY", 6.0, "Ipoh, MY")), Map.of(), false, true);
+
+        assertEquals(List.of(
+                new MapPoints.PlaceLabel(new LatLon(1, 1), "Bangkok"),
+                new MapPoints.PlaceLabel(new LatLon(2, 2), "Hua Hin"),
+                new MapPoints.PlaceLabel(new LatLon(5, 5), "Penang"),
+                new MapPoints.PlaceLabel(new LatLon(6, 6), "Ipoh")), points.labels());
+    }
+
+    @Test
+    void noLabelsUnlessWanted_orWithoutCoordinates() {
+        DiaryEntry e = DiaryEntry.builder(DAY).startPlace("Soest, DE").build();
+        assertEquals(List.of(), MapPoints.of(List.of(placed(0, 1.0, "Soest, DE", null, null))).labels());
+        assertEquals(List.of(), MapPoints.of(List.of(e), Map.of(), false, true).labels());
+    }
+
     @Test
     void sampleEvenlySpreadsOverTheWholeList() {
         List<Integer> items = IntStream.range(0, 10).boxed().toList();

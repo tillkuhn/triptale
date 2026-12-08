@@ -183,8 +183,9 @@ public final class MapAssistantDialog {
         private final OsmMapRenderer mapRenderer;
         private final boolean hasThunderforestKey;
         private final EntryRangePicker range;
-        private final CheckBox photosCheck = new CheckBox("📷 Add Photo POIs");
+        private final CheckBox photosCheck = new CheckBox("📷 Photo POIs");
         private final CheckBox routeCheck = new CheckBox("〰 Route Line");
+        private final CheckBox labelsCheck = new CheckBox("🏷 Labels");
         private final ComboBox<TileSource> sourceCombo = new ComboBox<>();
         private final ComboBox<OsmMapRenderer.ZoomLevel> zoomCombo = new ComboBox<>();
         private final ComboBox<MapFormat> formatCombo = new ComboBox<>();
@@ -263,6 +264,8 @@ public final class MapAssistantDialog {
             routeCheck.setSelected(shownSettings != null ? shownSettings.route() : last.route());
             routeCheck.setTooltip(new Tooltip("Dotted line through the pins in time order: each day's start, "
                     + "its photos by capture time, its stop"));
+            labelsCheck.setSelected(shownSettings != null ? shownSettings.labels() : last.labels());
+            labelsCheck.setTooltip(new Tooltip("Each day pin's start or stop place next to it; left out where there's no room"));
             sourceCombo.getItems().setAll(availableTileSources());
             sourceCombo.setValue(shownSettings != null && sourceCombo.getItems().contains(shownSettings.source())
                     ? shownSettings.source() : availableOrDefault(last.source()));
@@ -305,7 +308,7 @@ public final class MapAssistantDialog {
             applyFormatSize();
 
             HBox options = new HBox(14, labeled("Style:", sourceCombo), labeled("Zoom:", zoomCombo),
-                    labeled("Format:", formatCombo), photosCheck, routeCheck);
+                    labeled("Format:", formatCombo), photosCheck, routeCheck, labelsCheck);
             options.setAlignment(Pos.CENTER_LEFT);
             VBox content = new VBox(8, range.node(), mapArea, options);
             // Keeps a narrower (portrait) map centered under the range row
@@ -341,6 +344,7 @@ public final class MapAssistantDialog {
             range.onChange(this::changed);
             photosCheck.selectedProperty().addListener((obs, old, sel) -> changed());
             routeCheck.selectedProperty().addListener((obs, old, sel) -> changed());
+            labelsCheck.selectedProperty().addListener((obs, old, sel) -> changed());
             sourceCombo.valueProperty().addListener((obs, old, sel) -> styleOrZoomChanged());
             zoomCombo.valueProperty().addListener((obs, old, sel) -> styleOrZoomChanged());
             formatCombo.valueProperty().addListener((obs, old, sel) -> formatChanged());
@@ -362,7 +366,7 @@ public final class MapAssistantDialog {
             dlg.showAndWait();
             pulse.stop();
             store.saveLastMapOptions(new MapOptions(sourceCombo.getValue(), zoomCombo.getValue(), formatCombo.getValue(),
-                    photosCheck.isSelected(), routeCheck.isSelected()).toMap());
+                    photosCheck.isSelected(), routeCheck.isSelected(), labelsCheck.isSelected()).toMap());
             tempRenders.forEach(f -> {
                 try {
                     Files.deleteIfExists(f);
@@ -493,16 +497,17 @@ public final class MapAssistantDialog {
             int h = height;
             boolean wantPhotos = photosCheck.isSelected();
             boolean wantRoute = routeCheck.isSelected();
+            boolean wantLabels = labelsCheck.isSelected();
             Task<RenderResult> task = new Task<>() {
                 @Override protected RenderResult call() throws IOException {
                     Map<LocalDate, List<PhotoLocations.Photo>> photos =
                             wantPhotos ? photoLocations.photosByDay(trip, from, to) : Map.of();
-                    MapPoints points = MapPoints.of(rangeEntries, photos, wantRoute);
+                    MapPoints points = MapPoints.of(rangeEntries, photos, wantRoute, wantLabels);
                     if (points.isEmpty()) return new RenderResult(points, wantPhotos, null, null);
                     Path target = tempFiles.newFile("tripmap-", ".png");
                     MapPoints plotted = mapRenderer.render(points, source, zoom, w, h,
-                            p -> TripMapSettings.of(from, to, source, zoom, format, wantPhotos, wantRoute, p).toText(), target);
-                    TripMapSettings settings = TripMapSettings.of(from, to, source, zoom, format, wantPhotos, wantRoute, plotted);
+                            p -> TripMapSettings.of(from, to, source, zoom, format, wantPhotos, wantRoute, wantLabels, p).toText(), target);
+                    TripMapSettings settings = TripMapSettings.of(from, to, source, zoom, format, wantPhotos, wantRoute, wantLabels, plotted);
                     return new RenderResult(plotted, wantPhotos, target, settings);
                 }
             };

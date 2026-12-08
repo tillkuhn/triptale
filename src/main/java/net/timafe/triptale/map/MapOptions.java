@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Sgt. Mapper's option row (todo 78): tile style, zoom, format and the two checkboxes. Remembered
+ * Sgt. Mapper's option row (todo 78): tile style, zoom, format and the three checkboxes. Remembered
  * across sessions as {@code lastMapOptions} in state.yml ({@code MarkdownStore.saveLastMapOptions}),
  * so the dialog opens the way it was last closed; a saved map's own {@link TripMapSettings} still
  * win when that map is shown.
@@ -13,11 +13,11 @@ import java.util.Map;
  * <p>No JavaFX imports (package boundary rule).
  */
 public record MapOptions(TileSource source, OsmMapRenderer.ZoomLevel zoom, MapFormat format,
-                         boolean photos, boolean route) {
+                         boolean photos, boolean route, boolean labels) {
 
-    /** What a first-time user gets: photos on, route line off. */
+    /** What a first-time user gets: photos on, route line and place labels off. */
     public static final MapOptions DEFAULT = new MapOptions(TileSource.OPEN_TOPO_MAP, OsmMapRenderer.DEFAULT_ZOOM,
-            MapFormat.DEFAULT, true, false);
+            MapFormat.DEFAULT, true, false, false);
 
     /** Flat string map for state.yml, in a stable order. */
     public Map<String, String> toMap() {
@@ -27,6 +27,7 @@ public record MapOptions(TileSource source, OsmMapRenderer.ZoomLevel zoom, MapFo
         map.put("format", format.name());
         map.put("photos", Boolean.toString(photos));
         map.put("route", Boolean.toString(route));
+        map.put("labels", Boolean.toString(labels));
         return map;
     }
 
@@ -38,7 +39,8 @@ public record MapOptions(TileSource source, OsmMapRenderer.ZoomLevel zoom, MapFo
                 enumOr(OsmMapRenderer.ZoomLevel.class, map.get("zoom"), DEFAULT.zoom),
                 enumOr(MapFormat.class, map.get("format"), DEFAULT.format),
                 boolOr(map.get("photos"), DEFAULT.photos),
-                boolOr(map.get("route"), DEFAULT.route));
+                boolOr(map.get("route"), DEFAULT.route),
+                boolOr(map.get("labels"), DEFAULT.labels));
     }
 
     private static <E extends Enum<E>> E enumOr(Class<E> type, String name, E fallback) {

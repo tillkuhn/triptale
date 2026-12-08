@@ -9,7 +9,11 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.Shape;
+import java.awt.font.TextLayout;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Path2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -104,6 +108,13 @@ public class OsmMapRenderer {
     private static final BasicStroke ROUTE_STROKE = new BasicStroke(2f, BasicStroke.CAP_ROUND,
             BasicStroke.JOIN_ROUND, 10f, new float[] {5f, 5f}, 0f);
     private static final int TILE_SIZE = WebMercator.TILE_SIZE;
+    private static final Font ATTRIBUTION_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 11);
+    /* Place labels (todo 100): dark bold text on a white halo, readable on any tile style. */
+    private static final Font LABEL_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 12);
+    private static final Color LABEL_TEXT = new Color(0x21, 0x21, 0x21);
+    private static final Color LABEL_HALO = new Color(255, 255, 255, 220);
+    private static final float LABEL_HALO_WIDTH = 1.5f;
+    private static final int LABEL_GAP = 3;
 
     private final OsmTileClient tileClient;
 
@@ -159,6 +170,7 @@ public class OsmMapRenderer {
         points.starts().forEach(p -> drawPin(g, p, z, topLeftX, topLeftY, START_PIN));
         if (points.stop() != null) drawPin(g, points.stop(), z, topLeftX, topLeftY, STOP_PIN);
 
+        drawLabels(g, points, z, topLeftX, topLeftY, width, height, attributionBox(g, source, width, height));
         drawAttribution(g, source, width, height);
         g.dispose();
         return new Rendered(image, points.withPhotosShown(photos));
@@ -301,18 +313,84 @@ public class OsmMapRenderer {
     }
 
 
+    /**
+     * The day pins' place names (todo 100), in date order: each goes right of its pin, else
+     * left, above or below, whichever first stays inside the map and clear of the day pins,
+     * the attribution and the labels already placed. A label with no free spot is left out.
+     */
+    private static void drawLabels(Graphics2D g, MapPoints points, int z, double topLeftX, double topLeftY,
+                                   int width, int height, Rectangle2D attribution) {
+        if (points.labels().isEmpty()) return;
+        g.setFont(LABEL_FONT);
+        FontMetrics metrics = g.getFontMetrics();
+        int pinRadius = START_PIN.outerRadius();
+        List<Rectangle2D> taken = new ArrayList<>();
+        taken.add(attribution);
+        for (LatLon p : points.dayPins()) {
+            double[] px = pixel(p, z);
+            taken.add(new Rectangle2D.Double(px[0] - topLeftX - pinRadius, px[1] - topLeftY - pinRadius,
+                    2.0 * pinRadius, 2.0 * pinRadius));
+        }
+        for (MapPoints.PlaceLabel label : points.labels()) {
+            double[] px = pixel(label.at(), z);
+            double w = metrics.stringWidth(label.text()) + 2.0 * LABEL_HALO_WIDTH;
+            double h = metrics.getAscent() + metrics.getDescent() + 2.0 * LABEL_HALO_WIDTH;
+            Rectangle2D box = placeLabel(px[0] - topLeftX, px[1] - topLeftY, w, h, pinRadius + LABEL_GAP,
+                    width, height, taken);
+            if (box == null) continue;
+            taken.add(box);
+            TextLayout layout = new TextLayout(label.text(), LABEL_FONT, g.getFontRenderContext());
+            Shape outline = layout.getOutline(AffineTransform.getTranslateInstance(
+                    box.getX() + LABEL_HALO_WIDTH, box.getY() + LABEL_HALO_WIDTH + metrics.getAscent()));
+            var oldStroke = g.getStroke();
+            g.setColor(LABEL_HALO);
+            g.setStroke(new BasicStroke(2f * LABEL_HALO_WIDTH, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.draw(outline);
+            g.setStroke(oldStroke);
+            g.setColor(LABEL_TEXT);
+            g.fill(outline);
+        }
+    }
+
+    /**
+     * Where a {@code w}x{@code h} label for the pin at {@code x},{@code y} goes: right, left,
+     * above or below the pin, {@code offset} away from its centre; the first spot inside the
+     * {@code width}x{@code height} map that overlaps nothing in {@code taken}, or null if none is
+     * free. Package-private for tests.
+     */
+    static Rectangle2D placeLabel(double x, double y, double w, double h, double offset, int width, int height,
+                                  List<Rectangle2D> taken) {
+        List<Rectangle2D> candidates = List.of(
+                new Rectangle2D.Double(x + offset, y - h / 2, w, h),
+                new Rectangle2D.Double(x - offset - w, y - h / 2, w, h),
+                new Rectangle2D.Double(x - w / 2, y - offset - h, w, h),
+                new Rectangle2D.Double(x - w / 2, y + offset, w, h));
+        for (Rectangle2D c : candidates) {
+            boolean inside = c.getMinX() >= 0 && c.getMinY() >= 0 && c.getMaxX() <= width && c.getMaxY() <= height;
+            if (inside && taken.stream().noneMatch(t -> t.intersects(c))) return c;
+        }
+        return null;
+    }
+
+    private static final int ATTRIBUTION_PADDING = 4;
+
+    private static Rectangle2D attributionBox(Graphics2D g, TileSource source, int width, int height) {
+        FontMetrics metrics = g.getFontMetrics(ATTRIBUTION_FONT);
+        int boxWidth = metrics.stringWidth(source.attribution()) + ATTRIBUTION_PADDING * 2;
+        int boxHeight = metrics.getHeight() + ATTRIBUTION_PADDING;
+        return new Rectangle2D.Double(width - boxWidth, height - boxHeight, boxWidth, boxHeight);
+    }
+
     private static void drawAttribution(Graphics2D g, TileSource source, int width, int height) {
         String text = source.attribution();
-        Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 11);
-        g.setFont(font);
+        g.setFont(ATTRIBUTION_FONT);
         FontMetrics metrics = g.getFontMetrics();
-        int textWidth = metrics.stringWidth(text);
-        int padding = 4;
-        int barHeight = metrics.getHeight() + padding;
-        int barY = height - barHeight;
+        int padding = ATTRIBUTION_PADDING;
+        Rectangle2D box = attributionBox(g, source, width, height);
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.65f));
         g.setColor(Color.WHITE);
-        g.fillRect(width - textWidth - padding * 2, barY, textWidth + padding * 2, barHeight);
+        g.fill(box);
+        int textWidth = metrics.stringWidth(text);
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1.0f));
         g.setColor(Color.DARK_GRAY);
         g.drawString(text, width - textWidth - padding, height - padding - metrics.getDescent());

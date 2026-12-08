@@ -9,22 +9,22 @@ import java.util.Optional;
 
 /**
  * What a Sgt. Mapper render was made with (todo 82, D1): the entry range, tile style, zoom,
- * format, whether photo locations and the route line (todo 78) were included, plus how many points it shows. Stored as
+ * format, whether photo locations, the route line (todo 78) and place labels (todo 100) were included, plus how many points it shows. Stored as
  * PNG {@code tEXt} chunks ({@link PngText}) in every render, so a saved {@code tripmap.png}
  * restores the dialog's controls when it's opened again.
  *
  * <p>No JavaFX imports (package boundary rule).
  */
 public record TripMapSettings(LocalDate from, LocalDate to, TileSource source, OsmMapRenderer.ZoomLevel zoom,
-                              MapFormat format, boolean photos, boolean route, int starts, boolean stop, int photosShown,
+                              MapFormat format, boolean photos, boolean route, boolean labels, int starts, boolean stop, int photosShown,
                               int photosFound) {
 
     static final String PREFIX = "triptale:";
 
     /** The settings plus the point counts of {@code points}, as plotted. */
     public static TripMapSettings of(LocalDate from, LocalDate to, TileSource source, OsmMapRenderer.ZoomLevel zoom,
-                                     MapFormat format, boolean photos, boolean route, MapPoints points) {
-        return new TripMapSettings(from, to, source, zoom, format, photos, route, points.starts().size(),
+                                     MapFormat format, boolean photos, boolean route, boolean labels, MapPoints points) {
+        return new TripMapSettings(from, to, source, zoom, format, photos, route, labels, points.starts().size(),
                 points.stop() != null, points.photos().size(), points.photosFound());
     }
 
@@ -38,6 +38,7 @@ public record TripMapSettings(LocalDate from, LocalDate to, TileSource source, O
         text.put(PREFIX + "format", format.name());
         text.put(PREFIX + "photos", Boolean.toString(photos));
         text.put(PREFIX + "route", Boolean.toString(route));
+        text.put(PREFIX + "labels", Boolean.toString(labels));
         text.put(PREFIX + "starts", Integer.toString(starts));
         text.put(PREFIX + "stop", Boolean.toString(stop));
         text.put(PREFIX + "photosShown", Integer.toString(photosShown));
@@ -63,6 +64,7 @@ public record TripMapSettings(LocalDate from, LocalDate to, TileSource source, O
                     enumOr(MapFormat.class, text.get(PREFIX + "format"), MapFormat.DEFAULT),
                     Boolean.parseBoolean(text.get(PREFIX + "photos")),
                     Boolean.parseBoolean(text.get(PREFIX + "route")),
+                    Boolean.parseBoolean(text.get(PREFIX + "labels")),
                     intOr(text.get(PREFIX + "starts")),
                     Boolean.parseBoolean(text.get(PREFIX + "stop")),
                     intOr(text.get(PREFIX + "photosShown")),

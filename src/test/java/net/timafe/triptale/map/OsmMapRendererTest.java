@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.awt.Color;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -19,6 +20,7 @@ import java.util.List;
 import javax.imageio.ImageIO;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -141,6 +143,38 @@ class OsmMapRendererTest {
         List<LatLon> route = List.of(px(0), px(5), px(300), px(2));
         // px(5) is too close to px(0); px(2) is just as close to px(0) but follows px(300)
         assertEquals(List.of(px(0), px(300), px(2)), OsmMapRenderer.collapseRoute(route, Z));
+    }
+
+    @Test
+    void placeLabel_triesRightLeftAboveBelow_insideTheMapAndClearOfTakenBoxes() {
+        Rectangle2D right = OsmMapRenderer.placeLabel(100, 100, 40, 10, 5, 400, 300, List.of());
+        assertEquals(new Rectangle2D.Double(105, 95, 40, 10), right);
+        // blocked on the right: goes left
+        Rectangle2D left = OsmMapRenderer.placeLabel(100, 100, 40, 10, 5, 400, 300, List.of(right));
+        assertEquals(new Rectangle2D.Double(55, 95, 40, 10), left);
+        // near the right edge, right doesn't fit: left
+        assertEquals(new Rectangle2D.Double(335, 95, 40, 10),
+                OsmMapRenderer.placeLabel(380, 100, 40, 10, 5, 400, 300, List.of()));
+        // everything blocked: no label
+        assertNull(OsmMapRenderer.placeLabel(100, 100, 40, 10, 5, 400, 300,
+                List.of(new Rectangle2D.Double(0, 0, 400, 300))));
+    }
+
+    @Test
+    void renderImage_withLabelsStillRenders() throws IOException {
+        OsmMapRenderer renderer = renderer(serve(200, solidTile(Color.WHITE)));
+        LatLon p = new LatLon(51.5, 8.0);
+        MapPoints points = new MapPoints(List.of(p), null, List.of(), 0, List.of(),
+                List.of(new MapPoints.PlaceLabel(p, "Soest")));
+
+        BufferedImage image = renderer.renderImage(points, TileSource.OPEN_TOPO_MAP, OsmMapRenderer.ZoomLevel.NORMAL, 400, 300).image();
+
+        // some dark label pixels right of the pin
+        boolean dark = false;
+        for (int x = 212; x < 260 && !dark; x++) {
+            for (int y = 140; y < 160 && !dark; y++) dark = new Color(image.getRGB(x, y)).getRed() < 100;
+        }
+        assertTrue(dark, "expected label text right of the pin");
     }
 
     private static MapPoints pointsOf(LatLon p) {
